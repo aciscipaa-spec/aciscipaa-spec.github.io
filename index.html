@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SUPER PANCASILA BROS — WORLD 1-1 (8-Bit Edu Game)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #11131a;
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 10;
+      max-height: 74vh;
+      border: 4px solid #2b2f3d;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+      background: #5C94FC;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* HUD Overlay */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      font-size: clamp(10px, 1.55vw, 15px);
+      line-height: 1.45;
+      color: #ffffff;
+      text-shadow: 2px 2px 0px #000000;
+      z-index: 5;
+    }
+
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-center {
+      align-items: center;
+    }
+
+    .hud-right {
+      align-items: flex-end;
+    }
+
+    .coin-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .coin-icon-css {
+      display: inline-block;
+      width: 10px;
+      height: 14px;
+      background: #f8b800;
+      border: 2px solid #000;
+      box-shadow: inset -2px -2px 0 #b86800;
+      animation: coinBlink 0.7s steps(2, start) infinite;
+    }
+
+    @keyframes coinBlink {
+      0%, 100% { transform: scaleX(1); background: #f8d820; }
+      50% { transform: scaleX(0.35); background: #d88800; }
+    }
+
+    #quiz-progress-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 2px solid #ffffff;
+      padding: 5px 9px;
+      font-size: clamp(8px, 1.1vw, 10px);
+      color: #ffe66d;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    #sound-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.1vw, 10px);
+      padding: 5px 9px;
+      cursor: pointer;
+      z-index: 6;
+    }
+
+    #sound-btn:hover {
+      background: #e52521;
+    }
+
+    /* Touch / IFP Cluster Controls */
+    #touch-controls {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px 12px;
+      z-index: 10;
+    }
+
+    .ifp-pad {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 24, 36, 0.92);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid #3c435c;
+    }
+
+    .ctrl-btn {
+      background: #252a38;
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 0 #0b0d12;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 2.2vw, 18px);
+      padding: 14px 20px;
+      cursor: pointer;
+      border-radius: 8px;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0b0d12;
+      background: #f8b800;
+      color: #000000;
+    }
+
+    .jump-btn {
+      background: #e52521;
+      padding: 14px 22px;
+    }
+
+    /* Retro Quiz / Start / Victory Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .retro-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #000000;
+      border: 4px solid #ffffff;
+      outline: 4px solid #e52521;
+      padding: 18px 20px;
+      color: #ffffff;
+      box-shadow: 0 0 0 6px #000000, 0 16px 40px rgba(0, 0, 0, 0.85);
+      font-size: clamp(10px, 1.45vw, 12px);
+      line-height: 1.65;
+    }
+
+    .retro-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px dashed #5C94FC;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      color: #f8d820;
+      font-size: clamp(10px, 1.5vw, 13px);
+    }
+
+    .q-badge {
+      background: #e52521;
+      color: #fff;
+      padding: 4px 8px;
+      font-size: 10px;
+    }
+
+    .q-text {
+      margin-bottom: 14px;
+      color: #ffffff;
+      white-space: pre-line;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      background: #14192b;
+      color: #ffffff;
+      border: 2px solid #5C94FC;
+      padding: 10px 12px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 1.3vw, 11px);
+      line-height: 1.5;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: #243366;
+      border-color: #f8d820;
+      color: #f8d820;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .uraian-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .uraian-input {
+      width: 100%;
+      min-height: 82px;
+      background: #101420;
+      color: #ffffff;
+      border: 2px solid #5C94FC;
+      padding: 10px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 1.25vw, 11px);
+      line-height: 1.6;
+      resize: vertical;
+    }
+
+    .uraian-input:focus {
+      outline: none;
+      border-color: #f8d820;
+    }
+
+    .action-btn {
+      background: #43b047;
+      color: #000000;
+      border: 3px solid #ffffff;
+      padding: 10px 16px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.35vw, 12px);
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1b5e20;
+    }
+
+    .action-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 12px;
+      border: 2px solid #ffffff;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-correct {
+      background: #0d2b14;
+      border-color: #43b047;
+      color: #8aff92;
+    }
+
+    .feedback-wrong {
+      background: #2e0d0d;
+      border-color: #ff5252;
+      color: #ff9e9e;
+    }
+
+    .key-hint {
+      margin-top: 8px;
+      color: #ffe66d;
+      font-size: clamp(8px, 1.15vw, 10px);
+    }
+
+    .modal-footer-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+      background: #111626;
+      padding: 12px;
+      border: 2px solid #5C94FC;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="hud-col">
+        <span>MARIO</span>
+        <span id="hud-score">000000</span>
+      </div>
+      <div class="hud-col hud-center">
+        <span>&nbsp;</span>
+        <div class="coin-row">
+          <span class="coin-icon-css"></span>
+          <span id="hud-coins">x00</span>
+        </div>
+      </div>
+      <div class="hud-col hud-center">
+        <span>WORLD</span>
+        <span>1-1</span>
+      </div>
+      <div class="hud-col hud-right">
+        <span>TIME</span>
+        <span id="hud-time">400</span>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+    <div id="quiz-progress-pill">KUIS BENAR: <span id="q-done-count">0</span>/10</div>
+    <button id="sound-btn" type="button">SFX: ON</button>
+  </div>
+
+  <div id="touch-controls">
+    <div class="ifp-pad">
+      <button id="btn-left" class="ctrl-btn" type="button" aria-label="Kiri">◀</button>
+      <button id="btn-right" class="ctrl-btn" type="button" aria-label="Kanan">▶</button>
+      <button id="btn-jump" class="ctrl-btn jump-btn" type="button" aria-label="Lompat">▲</button>
+    </div>
+  </div>
+
+  <!-- START / INTRO MODAL -->
+  <div id="start-modal" class="modal-backdrop show">
+    <div class="retro-box">
+      <div class="retro-header">
+        <span>SUPER PANCASILA BROS — 1-1</span>
+        <span class="q-badge">SD KELAS 4</span>
+      </div>
+      <p class="q-text">
+        Selamat datang di petualangan 8-Bit World 1-1!
+        Sundul Blok "?" yang diapit balok bata untuk menjawab soal Pancasila (5 Pilihan Ganda &amp; 5 Uraian).
+        Hati-hati dengan jamur musuh dan celah jurang! Kamu boleh langsung ke Tiang Bendera kapan saja, namun skor akan maksimal jika semua soal dijawab benar.
+      </p>
+      <p class="key-hint">
+        Kontrol: Panah Kiri/Kanan (Jalan), Panah Atas / Spasi (Lompat), atau tombol ◀ ▶ ▲ di bawah layar.
+      </p>
+      <div class="modal-footer-actions">
+        <button id="start-game-btn" class="action-btn" type="button">MULAI BERMAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ POP-UP MODAL -->
+  <div id="quiz-modal" class="modal-backdrop">
+    <div class="retro-box">
+      <div class="retro-header">
+        <span id="quiz-title">BLOK "?" #1</span>
+        <span id="quiz-type-badge" class="q-badge">PILIHAN GANDA</span>
+      </div>
+
+      <div id="quiz-question-text" class="q-text"></div>
+
+      <div id="mc-container" class="options-list"></div>
+
+      <div id="uraian-container" class="uraian-box" style="display:none;">
+        <textarea id="uraian-answer" class="uraian-input" placeholder="Ketik jawaban uraianmu di sini lalu klik PERIKSA JAWABAN..."></textarea>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button id="check-uraian-btn" class="action-btn" type="button">PERIKSA JAWABAN</button>
+        </div>
+      </div>
+
+      <div id="quiz-feedback" class="feedback-box">
+        <div id="feedback-status" style="margin-bottom:6px;"></div>
+        <div id="feedback-detail"></div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button id="close-quiz-btn" class="action-btn" type="button" style="display:none;">LANJUT BERMAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div id="victory-modal" class="modal-backdrop">
+    <div class="retro-box">
+      <div class="retro-header">
+        <span>COURSE CLEAR!</span>
+        <span class="q-badge">WORLD 1-1</span>
+      </div>
+      <p id="vic-summary" class="q-text" style="color:#8aff92;">
+        Kamu telah mencapai Tiang Bendera di ujung World 1-1!
+      </p>
+      <div class="stat-grid">
+        <div>SKOR AKHIR:</div>
+        <div id="vic-score" style="color:#f8d820;">000000</div>
+        <div>TOTAL KOIN:</div>
+        <div id="vic-coins" style="color:#f8d820;">x00</div>
+        <div>SOAL BENAR:</div>
+        <div id="vic-correct" style="color:#8aff92;">0 / 10</div>
+        <div>SISA WAKTU:</div>
+        <div id="vic-time" style="color:#5C94FC;">0</div>
+      </div>
+      <div class="modal-footer-actions">
+        <button id="replay-btn" class="action-btn" type="button">MAIN LAGI</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        type: 'MC',
+        label: 'PILIHAN GANDA (1/5)',
+        question:
+          'Perhatikan situasi di kelas: para murid duduk rapi dan berdoa bersama sebelum memulai pelajaran di kelas.\nPerilaku tersebut merupakan contoh penerapan sila pertama Pancasila, yaitu ....',
+        options: [
+          'A. Menghargai pendapat orang lain.',
+          'B. Berdoa sebelum memulai kegiatan.',
+          'C. Membantu teman yang kesulitan.',
+          'D. Menjaga kebersihan lingkungan.'
+        ],
+        correctIndex: 1,
+        explanation: 'Jawaban benar: B. Berdoa sebelum memulai kegiatan mencerminkan ketakwaan kepada Tuhan Yang Maha Esa (Sila ke-1).'
+      },
+      {
+        id: 2,
+        type: 'MC',
+        label: 'PILIHAN GANDA (2/5)',
+        question:
+          'Rani melihat temannya terjatuh ketika sedang bermain di halaman sekolah. Rani segera membantu temannya berdiri dan menanyakan keadaannya.\nMakna sila kedua Pancasila yang ditunjukkan oleh perilaku Rani adalah ....',
+        options: [
+          'A. Mengutamakan kepentingan bersama.',
+          'B. Menghargai hasil keputusan musyawarah.',
+          'C. Memiliki rasa peduli dan menghargai sesama manusia.',
+          'D. Menjaga persatuan dan kesatuan bangsa.'
+        ],
+        correctIndex: 2,
+        explanation: 'Jawaban benar: C. Menolong dan peduli kepada sesama manusia mencerminkan nilai kemanusiaan pada Sila ke-2.'
+      },
+      {
+        id: 3,
+        type: 'MC',
+        label: 'PILIHAN GANDA (3/5)',
+        question:
+          'Di halaman sekolah, guru dan murid bergotong royong menyapu, menyiram tanaman, dan merapikan halaman bersama-sama.\nKegiatan tersebut menunjukkan hubungan antara gotong royong dan nilai persatuan karena ....',
+        options: [
+          'A. Setiap orang mengerjakan tugas untuk kepentingan pribadi.',
+          'B. Kegiatan dilakukan hanya oleh beberapa orang.',
+          'C. Setiap orang bekerja sama untuk mencapai tujuan bersama.',
+          'D. Setiap orang ingin mendapatkan pujian dari guru.'
+        ],
+        correctIndex: 2,
+        explanation: 'Jawaban benar: C. Gotong royong menyatukan warga sekolah bekerja sama demi tujuan bersama (Sila ke-3).'
+      },
+      {
+        id: 4,
+        type: 'MC',
+        label: 'PILIHAN GANDA (4/5)',
+        question:
+          'Murid kelas IV sedang berdiskusi untuk menentukan kegiatan yang akan dilaksanakan pada hari Jumat. Setiap murid diberikan kesempatan menyampaikan pendapatnya dan menyepakati satu keputusan bersama.\nPerilaku tersebut mencerminkan makna sila keempat Pancasila, yaitu ....',
+        options: [
+          'A. Mengutamakan musyawarah dan menghargai pendapat orang lain.',
+          'B. Mengutamakan kepentingan pribadi dalam mengambil keputusan.',
+          'C. Memaksakan pendapat agar diterima oleh kelompok.',
+          'D. Menyerahkan semua keputusan kepada satu orang.'
+        ],
+        correctIndex: 0,
+        explanation: 'Jawaban benar: A. Berdiskusi dan sepakat secara mufakat mencerminkan musyawarah untuk mufakat (Sila ke-4).'
+      },
+      {
+        id: 5,
+        type: 'MC',
+        label: 'PILIHAN GANDA (5/5)',
+        question:
+          'Pada hari Senin, murid kelas IV melaksanakan piket kelas. Namun, beberapa murid tidak mau melaksanakan tugasnya dan membiarkan teman lainnya membersihkan kelas.\nTindakan yang tepat untuk mengatasi permasalahan tersebut adalah ....',
+        options: [
+          'A. Membiarkan teman yang tidak mau bekerja.',
+          'B. Menyuruh satu orang menyelesaikan seluruh pekerjaan.',
+          'C. Mengajak semua anggota melaksanakan tugas sesuai pembagian yang telah disepakati.',
+          'D. Meninggalkan kelas karena merasa tugas tersebut terlalu berat.'
+        ],
+        correctIndex: 2,
+        explanation: 'Jawaban benar: C. Keadilan dan tanggung jawab bersama terwujud saat setiap anggota menjalankan tugas sesuai kesepakatan.'
+      },
+      {
+        id: 6,
+        type: 'URAIAN',
+        label: 'SOAL URAIAN (1/5)',
+        question:
+          'Sebutkan dua contoh perilaku yang mencerminkan sila ketiga Pancasila dalam kehidupan sehari-hari!',
+        keywords: ['kerja sama', 'bekerja sama', 'gotong royong', 'berteman', 'suku', 'agama', 'budaya', 'persatuan', 'cinta tanah air', 'bangga']
+      },
+      {
+        id: 7,
+        type: 'URAIAN',
+        label: 'SOAL URAIAN (2/5)',
+        question:
+          'Jelaskan makna sila kelima Pancasila dalam kehidupan sehari-hari!',
+        keywords: ['adil', 'keadilan', 'hak', 'kewajiban', 'menghargai', 'seimbang']
+      },
+      {
+        id: 8,
+        type: 'URAIAN',
+        label: 'SOAL URAIAN (3/5)',
+        question:
+          'Mengapa kita perlu menghargai perbedaan agama, suku, dan budaya dalam kehidupan sehari-hari?',
+        keywords: ['rukun', 'damai', 'persatuan', 'harmonis', 'konflik', 'perpecahan', 'bersatu']
+      },
+      {
+        id: 9,
+        type: 'URAIAN',
+        label: 'SOAL URAIAN (4/5)',
+        question:
+          'Dalam diskusi kelompok, ada anggota yang tidak mau mendengarkan dan memaksakan pendapat sendiri.\na. Bagaimana tindakan yang tepat menyelesaikannya?\nb. Mengapa tindakan tersebut sesuai dengan sila keempat Pancasila?',
+        keywords: ['musyawarah', 'pendapat', 'mendengarkan', 'mufakat', 'sila keempat', 'keempat', 'menghargai']
+      },
+      {
+        id: 10,
+        type: 'URAIAN',
+        label: 'SOAL URAIAN (5/5)',
+        question:
+          'Seorang murid tidak diajak bergabung dalam kelompok karena perbedaan budaya hingga merasa sedih.\na. Tindakan apa yang sebaiknya kamu lakukan jika ada di kelompok tersebut?\nb. Mengapa tindakan tersebut sesuai dengan nilai sila ketiga Pancasila?',
+        keywords: ['ajak', 'mengajak', 'bergabung', 'bekerja sama', 'persatuan', 'budaya', 'sila ketiga', 'ketiga', 'menghargai']
+      }
+    ];
+
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function tone(freq, duration, type = 'square', delay = 0, vol = 0.08) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        toggle() { enabled = !enabled; return enabled; },
+        jump() { tone(220, 0.08, 'square', 0, 0.07); tone(360, 0.12, 'square', 0.05, 0.07); },
+        bump() { tone(150, 0.09, 'triangle', 0, 0.12); tone(100, 0.09, 'triangle', 0.06, 0.1); },
+        coin() { tone(987.77, 0.07, 'square', 0, 0.07); tone(1318.51, 0.18, 'square', 0.07, 0.07); },
+        powerup() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((n, i) => tone(n, 0.08, 'square', i * 0.065, 0.07)); },
+        wrong() { tone(260, 0.14, 'sawtooth', 0, 0.08); tone(195, 0.22, 'sawtooth', 0.13, 0.08); },
+        stomp() { tone(320, 0.06, 'square', 0, 0.08); tone(160, 0.09, 'square', 0.05, 0.08); },
+        hurt() { tone(300, 0.1, 'sawtooth', 0, 0.09); tone(210, 0.1, 'sawtooth', 0.09, 0.09); tone(140, 0.18, 'sawtooth', 0.18, 0.09); },
+        victory() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((n, i) => tone(n, 0.12, 'square', i * 0.11, 0.08)); }
+      };
+    })();
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const TILE = 48;
+    const GROUND_Y = H - TILE * 2;
+    const WORLD_WIDTH = 7200;
+
+    const COLORS = {
+      sky: '#5C94FC',
+      cloudFill: '#FFFFFF',
+      cloudOutline: '#5C94FC',
+      hillFill: '#43B047',
+      bushFill: '#7CE038',
+      bushOutline: '#2E8B32',
+      brickMain: '#C84C0C',
+      brickHighlight: '#E87838',
+      brickMortar: '#000000',
+      qBlockGold: '#F8B800',
+      usedBlock: '#7C4818',
+      goombaBrown: '#B84810',
+      marioRed: '#E52521',
+      marioBrown: '#6B3410',
+      marioSkin: '#FCA048'
+    };
+
+    // Jurang-jurang (pits) di sepanjang tanah
+    const PITS = [
+      { x: 960,  w: 110 },
+      { x: 2120, w: 120 },
+      { x: 3320, w: 115 },
+      { x: 4540, w: 120 },
+      { x: 5760, w: 120 }
+    ];
+
+    // Pijakan bata dekoratif (tanpa blok "?" di atasnya)
+    const DECO_BRICK_ROWS = [
+      { x: 260,  y: GROUND_Y - 125, cols: 4 },
+      { x: 1420, y: GROUND_Y - 125, cols: 3 },
+      { x: 2640, y: GROUND_Y - 125, cols: 4 },
+      { x: 3860, y: GROUND_Y - 125, cols: 3 },
+      { x: 5080, y: GROUND_Y - 125, cols: 4 }
+    ];
+
+    // Posisi 10 Blok "?" (semua sejajar di ketinggian nyaman dan diapit kiri-kanan oleh bata)
+    const Q_BLOCK_X = [
+      620,
+      1240,
+      1780,
+      2380,
+      2980,
+      3580,
+      4180,
+      4780,
+      5380,
+      6060
+    ];
+    const Q_BLOCK_Y = GROUND_Y - 120;
+
+    function createQuestionBlocks() {
+      return Q_BLOCK_X.map((qx, idx) => ({
+        index: idx,
+        qIndex: idx,
+        x: qx,
+        y: Q_BLOCK_Y,
+        w: 44,
+        h: 44,
+        bumpOffset: 0,
+        used: false,
+        solved: false
+      }));
+    }
+
+    // Rintangan/musuh hanya Jamur (Goomba)
+    function createGoombas() {
+      return [
+        { x: 420,  y: GROUND_Y - 40, w: 40, h: 40, vx: -90,  minX: 280,  maxX: 880,  alive: true, squashedTimer: 0, platformY: null },
+        { x: 1560, y: GROUND_Y - 40, w: 40, h: 40, vx: 95,   minX: 1140, maxX: 2040, alive: true, squashedTimer: 0, platformY: null },
+        { x: 2760, y: GROUND_Y - 40, w: 40, h: 40, vx: -100, minX: 2300, maxX: 3240, alive: true, squashedTimer: 0, platformY: null },
+        { x: 3960, y: GROUND_Y - 40, w: 40, h: 40, vx: 100,  minX: 3500, maxX: 4460, alive: true, squashedTimer: 0, platformY: null },
+        { x: 5160, y: GROUND_Y - 40, w: 40, h: 40, vx: -100, minX: 4720, maxX: 5680, alive: true, squashedTimer: 0, platformY: null },
+        { x: 6320, y: GROUND_Y - 40, w: 40, h: 40, vx: 95,   minX: 5940, maxX: 6620, alive: true, squashedTimer: 0, platformY: null }
+      ];
+    }
+
+    let gameState = 'START';
+    let score = 0;
+    let coins = 0;
+    let timeLeft = 400;
+    let timeAccum = 0;
+    let cameraX = 0;
+    let animClock = 0;
+
+    const player = {
+      x: 90,
+      y: GROUND_Y - 48,
+      w: 36,
+      h: 48,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: false,
+      invulnTimer: 0,
+      bigTimer: 0,
+      walkFrame: 0
+    };
+
+    let questionBlocks = createQuestionBlocks();
+    let goombas = createGoombas();
+    let mushrooms = [];
+    let floatingTexts = [];
+    let activeBlock = null;
+
+    const GOAL_POLE_X = 6780;
+    const CASTLE_X = 6960;
+
+    const keys = { left: false, right: false, jump: false };
+    let jumpPressedThisFrame = false;
+
+    const hudScore = document.getElementById('hud-score');
+    const hudCoins = document.getElementById('hud-coins');
+    const hudTime = document.getElementById('hud-time');
+    const qDoneCount = document.getElementById('q-done-count');
+    const soundBtn = document.getElementById('sound-btn');
+
+    const startModal = document.getElementById('start-modal');
+    const quizModal = document.getElementById('quiz-modal');
+    const victoryModal = document.getElementById('victory-modal');
+
+    const quizTitle = document.getElementById('quiz-title');
+    const quizTypeBadge = document.getElementById('quiz-type-badge');
+    const quizQuestionText = document.getElementById('quiz-question-text');
+    const mcContainer = document.getElementById('mc-container');
+    const uraianContainer = document.getElementById('uraian-container');
+    const uraianInput = document.getElementById('uraian-answer');
+    const checkUraianBtn = document.getElementById('check-uraian-btn');
+    const feedbackBox = document.getElementById('quiz-feedback');
+    const feedbackStatus = document.getElementById('feedback-status');
+    const feedbackDetail = document.getElementById('feedback-detail');
+    const closeQuizBtn = document.getElementById('close-quiz-btn');
+
+    function updateHud() {
+      hudScore.textContent = String(Math.max(0, Math.floor(score))).padStart(6, '0');
+      hudCoins.textContent = 'x' + String(coins).padStart(2, '0');
+      hudTime.textContent = String(Math.max(0, Math.ceil(timeLeft)));
+      qDoneCount.textContent = String(questionBlocks.filter(b => b.solved).length);
+    }
+
+    function addFloatingText(x, y, text, color = '#FFFFFF') {
+      floatingTexts.push({ x, y, text, color, life: 1.1 });
+    }
+
+    function spawnSuperMushroom(block) {
+      mushrooms.push({
+        x: block.x + 4,
+        y: block.y - 36,
+        w: 36,
+        h: 36,
+        vy: -130,
+        vx: 95,
+        emerging: true,
+        targetY: block.y - 36,
+        collected: false
+      });
+    }
+
+    function openQuizForBlock(block) {
+      activeBlock = block;
+      gameState = 'PAUSED_QUIZ';
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+
+      const q = QUESTIONS[block.qIndex];
+      quizTitle.textContent = `BLOK "?" #${block.index + 1} / 10`;
+      quizTypeBadge.textContent = q.label;
+      quizQuestionText.textContent = q.question;
+
+      feedbackBox.className = 'feedback-box';
+      feedbackBox.style.display = 'none';
+      closeQuizBtn.style.display = 'none';
+      mcContainer.innerHTML = '';
+
+      if (q.type === 'MC') {
+        mcContainer.style.display = 'flex';
+        uraianContainer.style.display = 'none';
+
+        q.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn';
+          btn.textContent = optText;
+          btn.addEventListener('click', () => handleMCAnswer(idx, q, block, btn));
+          mcContainer.appendChild(btn);
+        });
+      } else {
+        mcContainer.style.display = 'none';
+        uraianContainer.style.display = 'flex';
+        uraianInput.value = '';
+        uraianInput.disabled = false;
+        checkUraianBtn.disabled = false;
+      }
+
+      quizModal.classList.add('show');
+    }
+
+    function markQuizSuccess(q, block, customMsg = '') {
+      block.solved = true;
+      block.used = true;
+      score += 1000;
+      coins += 1;
+      player.bigTimer = 10;
+      SFX.powerup();
+      SFX.coin();
+      addFloatingText(block.x + 6, block.y - 24, '+1000 SUPER!', '#8AFF92');
+      updateHud();
+
+      feedbackBox.style.display = 'block';
+      feedbackBox.className = 'feedback-box show feedback-correct';
+      feedbackStatus.textContent = 'JAWABAN BENAR! (+1000 SKOR, +1 KOIN, EFEK JAMUR SUPER)';
+      feedbackDetail.textContent = customMsg || q.explanation || 'Jawabanmu tepat sesuai nilai Pancasila!';
+      closeQuizBtn.style.display = 'inline-block';
+    }
+
+    function markQuizWrong(q, block, customReason = '') {
+      block.solved = false;
+      block.used = false;
+      SFX.wrong();
+      addFloatingText(block.x, block.y - 20, 'COBA LAGI!', '#FF7777');
+      updateHud();
+
+      feedbackBox.style.display = 'block';
+      feedbackBox.className = 'feedback-box show feedback-wrong';
+      feedbackStatus.textContent = 'BELUM TEPAT — BLOK "?" DIRESET AGAR BISA DISUNDUL ULANG';
+      feedbackDetail.textContent = customReason || q.explanation || 'Silakan coba periksa kembali jawabanmu.';
+      closeQuizBtn.style.display = 'inline-block';
+    }
+
+    function handleMCAnswer(selectedIdx, q, block, clickedBtn) {
+      mcContainer.querySelectorAll('.opt-btn').forEach(b => (b.disabled = true));
+      if (selectedIdx === q.correctIndex) {
+        clickedBtn.style.background = '#1b5e20';
+        clickedBtn.style.borderColor = '#8aff92';
+        markQuizSuccess(q, block);
+      } else {
+        clickedBtn.style.background = '#6e1414';
+        clickedBtn.style.borderColor = '#ff5252';
+        markQuizWrong(q, block);
+      }
+    }
+
+    checkUraianBtn.addEventListener('click', () => {
+      if (!activeBlock) return;
+      const q = QUESTIONS[activeBlock.qIndex];
+      const block = activeBlock;
+      const raw = uraianInput.value.trim().toLowerCase();
+
+      if (!raw || raw.length < 6) {
+        markQuizWrong(q, block, 'Tuliskan jawaban uraianmu terlebih dahulu sebelum memeriksa.');
+        return;
+      }
+
+      const matched = q.keywords.filter(kw => raw.includes(kw.toLowerCase()));
+      if (matched.length >= 1) {
+        uraianInput.disabled = true;
+        checkUraianBtn.disabled = true;
+        markQuizSuccess(q, block, 'Jawaban uraianmu sudah sesuai dengan pokok nilai yang diminta.');
+      } else {
+        markQuizWrong(q, block, 'Coba lengkapi penjelasan nilai Pancasila pada jawabanmu, lalu sundul blok ini lagi.');
+      }
+    });
+
+    closeQuizBtn.addEventListener('click', () => {
+      quizModal.classList.remove('show');
+      activeBlock = null;
+      gameState = 'PLAYING';
+    });
+
+    function isOverPit(xCenter) {
+      return PITS.some(p => xCenter > p.x + 8 && xCenter < p.x + p.w - 8);
+    }
+
+    function getSolidPlatforms() {
+      const solids = [];
+
+      // Blok bata pengapit kiri & kanan untuk setiap Blok "?"
+      questionBlocks.forEach(qb => {
+        solids.push({ x: qb.x - TILE, y: qb.y + 4, w: TILE, h: 36, kind: 'brick' });
+        solids.push({ x: qb.x + qb.w, y: qb.y + 4, w: TILE, h: 36, kind: 'brick' });
+        solids.push({ x: qb.x, y: qb.y + qb.bumpOffset, w: qb.w, h: qb.h, kind: 'qblock', ref: qb });
+      });
+
+      // Barisan bata dekoratif
+      DECO_BRICK_ROWS.forEach(row => {
+        for (let i = 0; i < row.cols; i++) {
+          solids.push({ x: row.x + i * TILE, y: row.y, w: TILE, h: 36, kind: 'brick' });
+        }
+      });
+
+      return solids;
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function resetLevel() {
+      score = 0; coins = 0; timeLeft = 400; timeAccum = 0; cameraX = 0;
+      player.x = 90; player.y = GROUND_Y - player.h; player.vx = 0; player.vy = 0;
+      player.facing = 1; player.invulnTimer = 0; player.bigTimer = 0;
+      questionBlocks = createQuestionBlocks();
+      goombas = createGoombas();
+      mushrooms = []; floatingTexts = []; activeBlock = null;
+      updateHud();
+    }
+
+    function triggerVictory() {
+      if (gameState === 'VICTORY') return;
+      gameState = 'VICTORY';
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+
+      const solvedCount = questionBlocks.filter(b => b.solved).length;
+      score += Math.ceil(timeLeft) * 10;
+      updateHud();
+      SFX.victory();
+
+      const summaryEl = document.getElementById('vic-summary');
+      if (solvedCount === questionBlocks.length) {
+        summaryEl.textContent = 'Luar biasa! Semua 10 soal terjawab benar dan kamu mencapai Tiang Bendera!';
+        summaryEl.style.color = '#8aff92';
+      } else {
+        summaryEl.textContent = `Kamu mencapai Tiang Bendera! Soal terjawab benar ${solvedCount}/${questionBlocks.length} (skor belum maksimal).`;
+        summaryEl.style.color = '#ffe66d';
+      }
+
+      document.getElementById('vic-score').textContent = String(score).padStart(6, '0');
+      document.getElementById('vic-coins').textContent = 'x' + String(coins).padStart(2, '0');
+      document.getElementById('vic-correct').textContent = `${solvedCount} / ${questionBlocks.length}`;
+      document.getElementById('vic-time').textContent = String(Math.max(0, Math.ceil(timeLeft)));
+      victoryModal.classList.add('show');
+    }
+
+    function update(dt) {
+      animClock += dt;
+      if (gameState !== 'PLAYING') return;
+
+      timeAccum += dt;
+      if (timeAccum >= 1) {
+        timeAccum -= 1;
+        timeLeft = Math.max(0, timeLeft - 1);
+        updateHud();
+        if (timeLeft <= 0) {
+          SFX.hurt();
+          player.x = 90; player.y = GROUND_Y - player.h; player.vx = 0; player.vy = 0;
+          timeLeft = 400;
+          addFloatingText(player.x, player.y - 20, 'WAKTU HABIS! ULANG', '#FF7777');
+        }
+      }
+
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      if (player.bigTimer > 0) player.bigTimer = Math.max(0, player.bigTimer - dt);
+
+      const accel = 1800, maxSpeed = 310, friction = 1500;
+      if (keys.left && !keys.right) {
+        player.vx = Math.max(-maxSpeed, player.vx - accel * dt);
+        player.facing = -1;
+      } else if (keys.right && !keys.left) {
+        player.vx = Math.min(maxSpeed, player.vx + accel * dt);
+        player.facing = 1;
+      } else {
+        player.vx = Math.abs(player.vx) <= friction * dt ? 0 : player.vx - Math.sign(player.vx) * friction * dt;
+      }
+
+      player.walkFrame = (Math.abs(player.vx) > 25 && player.onGround) ? player.walkFrame + dt * 11 : 0;
+
+      if (jumpPressedThisFrame && player.onGround) {
+        player.vy = -710;
+        player.onGround = false;
+        SFX.jump();
+      }
+      if (!keys.jump && player.vy < -240) {
+        player.vy += 1150 * dt;
+      }
+      jumpPressedThisFrame = false;
+
+      player.vy = Math.min(920, player.vy + 1620 * dt);
+      const solids = getSolidPlatforms();
+
+      player.x += player.vx * dt;
+      player.x = Math.max(0, Math.min(WORLD_WIDTH - player.w, player.x));
+      for (const s of solids) {
+        if (rectsOverlap(player, s)) {
+          if (player.vx > 0) { player.x = s.x - player.w; player.vx = 0; }
+          else if (player.vx < 0) { player.x = s.x + s.w; player.vx = 0; }
+        }
+      }
+
+      const prevBottom = player.y + player.h;
+      player.y += player.vy * dt;
+      player.onGround = false;
+
+      for (const s of solids) {
+        if (rectsOverlap(player, s)) {
+          if (player.vy > 0 && prevBottom <= s.y + 18) {
+            player.y = s.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          } else if (player.vy < 0) {
+            player.y = s.y + s.h;
+            player.vy = 0;
+            if (s.kind === 'qblock') {
+              const qb = s.ref;
+              qb.bumpOffset = -10;
+              if (!qb.used) {
+                qb.used = true;
+                spawnSuperMushroom(qb);
+                openQuizForBlock(qb);
+              } else {
+                SFX.bump();
+              }
+            } else {
+              SFX.bump();
+            }
+          }
+        }
+      }
+
+      if (!isOverPit(player.x + player.w * 0.5) && player.y + player.h >= GROUND_Y && player.vy >= 0) {
+        player.y = GROUND_Y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // Jatuh ke jurang
+      if (player.y > H + 60) {
+        SFX.hurt();
+        score = Math.max(0, score - 300);
+        coins = Math.max(0, coins - 1);
+        updateHud();
+        const pit = PITS.find(p => player.x + player.w * 0.5 >= p.x - 40 && player.x + player.w * 0.5 <= p.x + p.w + 40);
+        player.x = pit ? Math.max(80, pit.x - 110) : Math.max(80, player.x - 160);
+        player.y = GROUND_Y - player.h - 30;
+        player.vx = 0;
+        player.vy = 0;
+        player.invulnTimer = 1.2;
+        addFloatingText(player.x + 20, player.y, 'JATUH KE JURANG! -300', '#FF7777');
+      }
+
+      questionBlocks.forEach(qb => {
+        if (qb.bumpOffset < 0) qb.bumpOffset = Math.min(0, qb.bumpOffset + 65 * dt);
+      });
+
+      mushrooms.forEach(m => {
+        if (m.collected) return;
+        if (m.emerging) {
+          m.y -= 55 * dt;
+          if (m.y <= m.targetY - 22) m.emerging = false;
+        } else {
+          m.x += m.vx * dt;
+          m.vy = Math.min(750, m.vy + 1400 * dt);
+          m.y += m.vy * dt;
+          if (!isOverPit(m.x + m.w * 0.5) && m.y + m.h >= GROUND_Y && m.vy >= 0) { m.y = GROUND_Y - m.h; m.vy = 0; }
+          for (const s of solids) { if (rectsOverlap(m, s) && m.vy > 0) { m.y = s.y - m.h; m.vy = 0; } }
+        }
+        if (rectsOverlap(player, m)) {
+          m.collected = true; player.bigTimer = 10; score += 500; coins += 1;
+          SFX.powerup(); updateHud();
+          addFloatingText(m.x, m.y - 10, 'JAMUR SUPER +500', '#FFE66D');
+        }
+      });
+      mushrooms = mushrooms.filter(m => !m.collected && m.y < H + 80);
+
+      goombas.forEach(g => {
+        if (!g.alive) { if (g.squashedTimer > 0) g.squashedTimer -= dt; return; }
+        g.x += g.vx * dt;
+        if (g.x <= g.minX) { g.x = g.minX; g.vx = Math.abs(g.vx); }
+        else if (g.x + g.w >= g.maxX) { g.x = g.maxX - g.w; g.vx = -Math.abs(g.vx); }
+        g.y = g.platformY === null ? GROUND_Y - g.h : g.platformY - g.h;
+
+        if (rectsOverlap(player, g)) {
+          const stomping = player.vy > 0 && player.y + player.h - player.vy * dt <= g.y + 16;
+          if (stomping) {
+            g.alive = false; g.squashedTimer = 0.45; player.vy = -440; score += 200;
+            SFX.stomp(); updateHud(); addFloatingText(g.x, g.y - 8, '+200', '#FFFFFF');
+          } else if (player.invulnTimer <= 0) {
+            SFX.hurt(); score = Math.max(0, score - 250); coins = Math.max(0, coins - 1);
+            player.invulnTimer = 1.3; player.vx = player.x < g.x ? -280 : 280; player.vy = -340;
+            updateHud(); addFloatingText(player.x, player.y - 14, 'AW! -250', '#FF7777');
+          }
+        }
+      });
+
+      if (player.x + player.w >= GOAL_POLE_X - 8 && player.x <= GOAL_POLE_X + 24) triggerVictory();
+
+      floatingTexts.forEach(ft => { ft.y -= 36 * dt; ft.life -= dt; });
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      const targetCam = Math.max(0, Math.min(WORLD_WIDTH - W, player.x - W * 0.34));
+      cameraX += (targetCam - cameraX) * Math.min(1, dt * 8);
+    }
+
+    function drawCloud(x, y) {
+      ctx.save();
+      ctx.fillStyle = COLORS.cloudFill; ctx.strokeStyle = COLORS.cloudOutline; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x + 22, y + 24, 18, 0, Math.PI * 2);
+      ctx.arc(x + 44, y + 16, 22, 0, Math.PI * 2);
+      ctx.arc(x + 68, y + 24, 18, 0, Math.PI * 2);
+      ctx.rect(x + 22, y + 22, 46, 20);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
+    function drawHill(x, baseY, width, height) {
+      ctx.save();
+      ctx.fillStyle = COLORS.hillFill; ctx.strokeStyle = '#000000'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + width * 0.5, baseY - height * 2.05, x + width, baseY);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#000000';
+      [{ dx: 0.42, dy: -0.55 }, { dx: 0.52, dy: -0.72 }, { dx: 0.60, dy: -0.48 }, { dx: 0.48, dy: -0.35 }].forEach(d => {
+        ctx.fillRect(x + width * d.dx, baseY + height * d.dy, 5, 13);
+      });
+      ctx.restore();
+    }
+
+    function drawBush(x, baseY, count = 3) {
+      ctx.save();
+      ctx.fillStyle = COLORS.bushFill; ctx.strokeStyle = COLORS.bushOutline; ctx.lineWidth = 3;
+      for (let i = 0; i < count; i++) {
+        ctx.beginPath(); ctx.arc(x + i * 24 + 16, baseY - 14, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = COLORS.bushFill;
+      ctx.fillRect(x + 12, baseY - 14, count * 24 - 8, 14);
+      ctx.restore();
+    }
+
+    function drawBrickTile(x, y, w = TILE, h = 36) {
+      ctx.fillStyle = COLORS.brickMain; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = COLORS.brickMortar; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.beginPath();
+      ctx.moveTo(x, y + h * 0.5); ctx.lineTo(x + w, y + h * 0.5);
+      ctx.moveTo(x + w * 0.5, y); ctx.lineTo(x + w * 0.5, y + h * 0.5);
+      ctx.moveTo(x + w * 0.25, y + h * 0.5); ctx.lineTo(x + w * 0.25, y + h);
+      ctx.moveTo(x + w * 0.75, y + h * 0.5); ctx.lineTo(x + w * 0.75, y + h);
+      ctx.stroke();
+      ctx.fillStyle = COLORS.brickHighlight; ctx.fillRect(x + 4, y + 4, 10, 4);
+    }
+
+    function drawGround() {
+      for (let x = 0; x < WORLD_WIDTH; x += TILE) {
+        if (isOverPit(x + TILE * 0.5)) continue;
+        for (let row = 0; row < 2; row++) {
+          const gy = GROUND_Y + row * TILE;
+          ctx.fillStyle = COLORS.brickMain; ctx.fillRect(x, gy, TILE, TILE);
+          ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, gy + 1, TILE - 2, TILE - 2);
+          ctx.beginPath();
+          ctx.moveTo(x + 8, gy + 12); ctx.lineTo(x + 20, gy + 24); ctx.lineTo(x + 14, gy + 36);
+          ctx.moveTo(x + 30, gy + 6); ctx.lineTo(x + 38, gy + 18);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.brickHighlight; ctx.fillRect(x + 5, gy + 4, 12, 4);
+        }
+      }
+    }
+
+    function drawQuestionBlock(qb) {
+      // Bata pengapit kiri & kanan seperti [BATA] [?] [BATA]
+      drawBrickTile(qb.x - TILE, qb.y + 4, TILE, 36);
+      drawBrickTile(qb.x + qb.w, qb.y + 4, TILE, 36);
+
+      const x = qb.x, y = qb.y + qb.bumpOffset, w = qb.w, h = qb.h;
+      if (qb.used) {
+        ctx.fillStyle = COLORS.usedBlock; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+        ctx.fillStyle = '#000000';
+        [[5, 5], [w - 9, 5], [5, h - 9], [w - 9, h - 9]].forEach(([rx, ry]) => ctx.fillRect(x + rx, y + ry, 4, 4));
+        return;
+      }
+
+      ctx.fillStyle = Math.sin(animClock * 6) > 0 ? COLORS.qBlockGold : '#E8A200';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+      ctx.fillStyle = '#000000';
+      [[5, 5], [w - 9, 5], [5, h - 9], [w - 9, h - 9]].forEach(([rx, ry]) => ctx.fillRect(x + rx, y + ry, 4, 4));
+
+      ctx.font = 'bold 20px "Press Start 2P", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#000000'; ctx.fillText('?', x + w * 0.5 + 1, y + h * 0.5 + 3);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText('?', x + w * 0.5, y + h * 0.5 + 1);
+    }
+
+    function drawSuperMushroom(m) {
+      ctx.save();
+      ctx.fillStyle = '#FFF3D1'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(m.x + m.w * 0.5, m.y + 18, 17, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#F05A1A';
+      ctx.beginPath(); ctx.arc(m.x + 10, m.y + 11, 5, 0, Math.PI * 2); ctx.arc(m.x + 26, m.y + 11, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFE0B2'; ctx.fillRect(m.x + 9, m.y + 18, 18, 16); ctx.strokeRect(m.x + 9, m.y + 18, 18, 16);
+      ctx.fillStyle = '#000000'; ctx.fillRect(m.x + 13, m.y + 22, 3, 7); ctx.fillRect(m.x + 20, m.y + 22, 3, 7);
+      ctx.restore();
+    }
+
+    function drawGoomba(g) {
+      ctx.save();
+      if (!g.alive) {
+        ctx.fillStyle = COLORS.goombaBrown; ctx.fillRect(g.x, g.y + g.h - 10, g.w, 10);
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(g.x, g.y + g.h - 10, g.w, 10);
+        ctx.restore(); return;
+      }
+      const step = Math.sin(animClock * 14) > 0 ? 3 : -3;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(g.x + 4 + step, g.y + g.h - 10, 11, 10);
+      ctx.fillRect(g.x + g.w - 15 - step, g.y + g.h - 10, 11, 10);
+      ctx.fillStyle = COLORS.goombaBrown; ctx.strokeStyle = '#000000'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(g.x + g.w * 0.5, g.y + 16, 18, Math.PI, 0);
+      ctx.lineTo(g.x + g.w - 2, g.y + g.h - 8); ctx.lineTo(g.x + 2, g.y + g.h - 8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#000000';
+      ctx.beginPath(); ctx.moveTo(g.x + 7, g.y + 14); ctx.lineTo(g.x + g.w * 0.5, g.y + 19); ctx.lineTo(g.x + g.w - 7, g.y + 14); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(g.x + 9, g.y + 15, 6, 7); ctx.fillRect(g.x + g.w - 15, g.y + 15, 6, 7);
+      ctx.fillStyle = '#000000'; ctx.fillRect(g.x + 11, g.y + 17, 3, 4); ctx.fillRect(g.x + g.w - 14, g.y + 17, 3, 4);
+      ctx.restore();
+    }
+
+    function drawMario() {
+      if (player.invulnTimer > 0 && Math.floor(animClock * 20) % 2 === 0) return;
+      ctx.save();
+      const scale = player.bigTimer > 0 ? 1.15 : 1.0;
+      ctx.translate(player.x + player.w * 0.5, player.y + player.h);
+      ctx.scale(player.facing * scale, scale);
+      const legSwing = player.onGround ? Math.sin(player.walkFrame) * 5 : 4;
+      ctx.fillStyle = COLORS.marioBrown; ctx.fillRect(-14 + legSwing, -8, 12, 8); ctx.fillRect(2 - legSwing, -8, 12, 8);
+      ctx.fillStyle = COLORS.marioRed; ctx.fillRect(-10, -22, 20, 14);
+      ctx.fillStyle = COLORS.marioBrown; ctx.fillRect(-15, -24, 6, 10); ctx.fillRect(9, -24, 6, 10);
+      ctx.fillStyle = COLORS.marioSkin; ctx.fillRect(-10, -36, 22, 14);
+      ctx.fillStyle = '#000000'; ctx.fillRect(5, -33, 3, 5); ctx.fillRect(3, -25, 10, 3);
+      ctx.fillStyle = COLORS.marioRed; ctx.fillRect(-12, -45, 24, 9); ctx.fillRect(-10, -39, 28, 4);
+      ctx.restore();
+    }
+
+    function drawGoalAndCastle() {
+      ctx.fillStyle = '#43B047'; ctx.fillRect(GOAL_POLE_X - 3, GROUND_Y - 260, 6, 260);
+      ctx.fillStyle = '#F8D820'; ctx.beginPath(); ctx.arc(GOAL_POLE_X, GROUND_Y - 266, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#43B047';
+      ctx.beginPath(); ctx.moveTo(GOAL_POLE_X + 3, GROUND_Y - 252); ctx.lineTo(GOAL_POLE_X + 46, GROUND_Y - 234); ctx.lineTo(GOAL_POLE_X + 3, GROUND_Y - 216); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      const cx = CASTLE_X, cy = GROUND_Y - 120;
+      ctx.fillStyle = COLORS.brickMain; ctx.fillRect(cx, cy, 120, 120);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(cx, cy, 120, 120);
+      for (let i = 0; i < 5; i++) { ctx.fillRect(cx + i * 24 + 4, cy - 16, 14, 16); ctx.strokeRect(cx + i * 24 + 4, cy - 16, 14, 16); }
+      ctx.fillStyle = '#000000';
+      ctx.beginPath(); ctx.arc(cx + 60, GROUND_Y - 34, 20, Math.PI, 0); ctx.lineTo(cx + 80, GROUND_Y); ctx.lineTo(cx + 40, GROUND_Y); ctx.closePath(); ctx.fill();
+    }
+
+    function render() {
+      ctx.fillStyle = COLORS.sky; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.translate(-Math.floor(cameraX), 0);
+
+      for (let x = 140; x < WORLD_WIDTH; x += 480) { drawCloud(x, 76); drawCloud(x + 210, 112); }
+      for (let x = 40; x < WORLD_WIDTH; x += 620) { drawHill(x, GROUND_Y, 240, 92); drawHill(x + 310, GROUND_Y, 150, 56); }
+      for (let x = 260; x < WORLD_WIDTH; x += 540) { drawBush(x, GROUND_Y, 3); drawBush(x + 260, GROUND_Y, 2); }
+
+      drawGround();
+      DECO_BRICK_ROWS.forEach(row => {
+        for (let i = 0; i < row.cols; i++) drawBrickTile(row.x + i * TILE, row.y, TILE, 36);
+      });
+      questionBlocks.forEach(drawQuestionBlock);
+      mushrooms.forEach(drawSuperMushroom);
+      goombas.forEach(drawGoomba);
+      drawGoalAndCastle();
+      drawMario();
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.font = 'bold 12px "Press Start 2P", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000'; ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+        ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt); render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (gameState !== 'PLAYING') return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; e.preventDefault(); }
+      else if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; e.preventDefault(); }
+      else if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') {
+        if (!keys.jump) jumpPressedThisFrame = true;
+        keys.jump = true; e.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'Space' || e.code === 'KeyW') keys.jump = false;
+    });
+
+    function bindHoldButton(btnId, onDown, onUp) {
+      const btn = document.getElementById(btnId);
+      const down = e => { e.preventDefault(); btn.classList.add('active'); onDown(); };
+      const up = e => { e.preventDefault(); btn.classList.remove('active'); onUp(); };
+      btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+    }
+
+    bindHoldButton('btn-left', () => (keys.left = true), () => (keys.left = false));
+    bindHoldButton('btn-right', () => (keys.right = true), () => (keys.right = false));
+    bindHoldButton('btn-jump', () => { if (!keys.jump) jumpPressedThisFrame = true; keys.jump = true; }, () => (keys.jump = false));
+
+    document.getElementById('start-game-btn').addEventListener('click', () => {
+      startModal.classList.remove('show'); gameState = 'PLAYING'; SFX.coin();
+    });
+
+    document.getElementById('replay-btn').addEventListener('click', () => {
+      victoryModal.classList.remove('show'); resetLevel(); gameState = 'PLAYING'; SFX.coin();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      const on = SFX.toggle(); soundBtn.textContent = on ? 'SFX: ON' : 'SFX: OFF';
+    });
+
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
